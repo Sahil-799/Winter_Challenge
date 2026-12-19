@@ -4,15 +4,65 @@ import requests
 from weather import get_weather
 from scoring import score_weather
 from scheduler import generate_schedule
+from storage import load_workload, save_workload
+from emergency import emergency_reschedule
+
+
+def display_schedule(result, guards):
+
+    print("\n" + "=" * 75)
+    print("                 WINTERSHIFT DUTY SCHEDULE")
+    print("=" * 75)
+
+    print(
+        f"{'Time':<20}"
+        f"{'Location':<20}"
+        f"{'Guard':<18}"
+        f"{'Score':<10}"
+    )
+
+    print("-" * 75)
+
+    for duty in result["schedule"]:
+
+        print(
+            f"{duty['time']:<20}"
+            f"{duty['location']:<20}"
+            f"{duty['guard']:<18}"
+            f"{duty['score']:<10.2f}"
+        )
+
+    print("\n--- WORKLOAD COMPARISON ---")
+
+    print(
+        f"{'Guard':<16}"
+        f"{'Previous':<14}"
+        f"{'Current':<14}"
+        f"{'Total':<14}"
+    )
+
+    print("-" * 58)
+
+    for guard in guards:
+
+        print(
+            f"{guard:<16}"
+            f"{result['initial_workload'][guard]:<14.2f}"
+            f"{result['shift_workload'][guard]:<14.2f}"
+            f"{result['workload'][guard]:<14.2f}"
+        )
+
+    print(
+        "\nCumulative workload spread:",
+        result["spread"]
+    )
 
 
 def main():
 
     try:
 
-        # -----------------------------
-        # GUARD REGISTRATION
-        # -----------------------------
+        # Guard registration
 
         guards = []
 
@@ -38,9 +88,7 @@ def main():
 
             guards.append(name)
 
-        # -----------------------------
-        # LOCATION REGISTRATION
-        # -----------------------------
+        # Location registration
 
         locations = {}
 
@@ -69,11 +117,11 @@ def main():
                 ).strip()
 
             count = int(
-                input("Enter guards required per hour: ")
+                input("Guards required per hour: ")
             )
 
             if count <= 0:
-                print("Invalid guard requirement")
+                print("Invalid guard count")
                 return
 
             multiplier = float(
@@ -81,7 +129,7 @@ def main():
             )
 
             if not math.isfinite(multiplier) or multiplier <= 0:
-                print("Invalid workload multiplier")
+                print("Invalid multiplier")
                 return
 
             locations[location_name] = {
@@ -89,9 +137,7 @@ def main():
                 "multiplier": multiplier
             }
 
-        # -----------------------------
-        # SHIFT DETAILS
-        # -----------------------------
+        # Shift details
 
         start_hour = int(
             input("\nEnter starting hour (0-23): ")
@@ -109,19 +155,18 @@ def main():
             print("Invalid shift duration")
             return
 
-        # -----------------------------
-        # STAFFING VALIDATION
-        # -----------------------------
+        # Staffing validation
 
         required_guards = sum(
             location["count"]
             for location in locations.values()
         )
 
-        if duration > 1:
-            minimum_guards = required_guards * 2
-        else:
-            minimum_guards = required_guards
+        minimum_guards = (
+            required_guards * 2
+            if duration > 1
+            else required_guards
+        )
 
         if len(guards) < minimum_guards:
 
@@ -132,79 +177,176 @@ def main():
 
             return
 
-        # -----------------------------
-        # WEATHER API
-        # -----------------------------
+        # Load historical workload
+
+        previous_workload = load_workload()
+
+        print("\n--- PREVIOUS WORKLOAD ---")
+
+        for guard in guards:
+
+            print(
+                guard,
+                previous_workload.get(guard, 0)
+            )
+
+        # Fetch weather
 
         weather_data = get_weather(
             start_hour, duration
         )
 
-        # -----------------------------
-        # WEATHER SCORING
-        # -----------------------------
+        # Calculate weather scores
 
         scored_data = score_weather(weather_data)
 
-        # -----------------------------
-        # SCHEDULE GENERATION
-        # -----------------------------
+        # Generate original schedule
 
         result = generate_schedule(
             guards,
             scored_data,
-            locations
+            locations,
+            previous_workload
         )
 
-        # -----------------------------
-        # DISPLAY DUTY SCHEDULE
-        # -----------------------------
+        display_schedule(result, guards)
 
-        print("\n" + "=" * 70)
-        print("                 WINTERSHIFT DUTY SCHEDULE")
-        print("=" * 70)
+        # Emergency rescheduling
 
-        print(
-            f"{'Time':<20}"
-            f"{'Location':<20}"
-            f"{'Guard':<18}"
-            f"{'Score':<10}"
-        )
+        unavailable_guards = set()
 
-        print("-" * 70)
+        last_completed_hours = 0
 
-        for duty in result["schedule"]:
+        while True:
 
-            print(
-                f"{duty['time']:<20}"
-                f"{duty['location']:<20}"
-                f"{duty['guard']:<18}"
-                f"{duty['score']:<10.2f}"
+            emergency = input(
+                "\nEmergency rescheduling required? (y/n): "
+            ).strip().lower()
+
+            if emergency == "n":
+                break
+
+            if emergency != "y":
+                print("Please enter y or n")
+                continue
+
+            completed_hours = int(
+                input("Enter completed duty hours: ")
             )
 
-        # -----------------------------
-        # DISPLAY FINAL WORKLOAD
-        # -----------------------------
+            if not last_completed_hours <= completed_hours < duration:
 
-        print("\n" + "=" * 40)
-        print("           FINAL WORKLOAD")
-        print("=" * 40)
+                print("Invalid completed hours")
+                continue
 
-        for guard, workload in result["workload"].items():
+            print("\nRegistered guards:")
 
-            print(f"{guard:<20} {workload:.2f}")
+            for guard in guards:
+                print("-", guard)
 
-        # -----------------------------
-        # DISPLAY SUMMARY
-        # -----------------------------
+            unavailable_input = input(
+                "\nEnter unavailable guards separated by commas: "
+            )
 
-        print("\n--- SCHEDULE SUMMARY ---")
+            entered_names = [
+                name.strip()
+                for name in unavailable_input.split(",")
+                if name.strip()
+            ]
 
-        print("Total guards:", len(guards))
-        print("Total locations:", len(locations))
-        print("Shift duration:", duration, "hours")
-        print("Outdoor guards per hour:", required_guards)
-        print("Workload spread:", result["spread"])
+            guard_lookup = {
+                guard.lower(): guard
+                for guard in guards
+            }
+
+            if not entered_names:
+                print("Enter at least one guard")
+                continue
+
+            if any(
+                name.lower() not in guard_lookup
+                for name in entered_names
+            ):
+                print("Invalid guard name")
+                continue
+
+            new_unavailable = {
+                guard_lookup[name.lower()]
+                for name in entered_names
+            }
+
+            proposed_unavailable = (
+                unavailable_guards | new_unavailable
+            )
+
+            try:
+
+                updated_result = emergency_reschedule(
+                    guards,
+                    scored_data,
+                    locations,
+                    result,
+                    completed_hours,
+                    proposed_unavailable
+                )
+
+            except ValueError as error:
+
+                print("\n--- EMERGENCY STAFF SHORTAGE ---")
+                print(error)
+
+                print(
+                    "Additional staff required. "
+                    "Schedule cannot be approved."
+                )
+
+                return
+
+            result = updated_result
+
+            unavailable_guards = proposed_unavailable
+
+            last_completed_hours = completed_hours
+
+            print("\n--- EMERGENCY RESCHEDULING SUCCESSFUL ---")
+
+            print(
+                "Unavailable guards:",
+                ", ".join(sorted(unavailable_guards))
+            )
+
+            print(
+                "Locked duty hours:",
+                completed_hours
+            )
+
+            print(
+                "Remaining duty hours:",
+                duration - completed_hours
+            )
+
+            display_schedule(result, guards)
+
+        # Supervisor approval
+
+        approval = input(
+            "\nApprove and save final workload? (y/n): "
+        ).strip().lower()
+
+        if approval == "y":
+
+            previous_workload.update(
+                result["workload"]
+            )
+
+            save_workload(previous_workload)
+
+            print("\nWorkload saved successfully!")
+
+        else:
+
+            print("\nSchedule discarded.")
+            print("Previous workload unchanged.")
 
     except requests.exceptions.RequestException as error:
 
@@ -212,7 +354,11 @@ def main():
 
     except ValueError as error:
 
-        print("Input Error:", error)
+        print("Input or data error:", error)
+
+    except OSError as error:
+
+        print("Storage error:", error)
 
 
 if __name__ == "__main__":
