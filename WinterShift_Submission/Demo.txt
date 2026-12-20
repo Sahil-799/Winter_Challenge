@@ -1,0 +1,21 @@
+YouTube title: WinterShift | Replanning a winter night shift with AWS SAM | Winter Hacks
+
+0:00–0:20  Show the dashboard.
+At one in the morning, Rahul needs to leave campus. Our supervisor needs to cover two outdoor posts for another five hours. Assigning whoever is closest could put a guard back outside for two hours in a row.
+
+0:20–0:55  Show template.yaml, the running SAM terminal and browser side by side. Click Generate roster with the original sample settings. Zoom in on POST /scores 200.
+We use AWS SAM CLI to run our Python Lambda locally. The template defines two routes. One serves this dashboard. Every time I generate a roster, the other converts hourly temperature and wind readings into workload points. Here is the successful scoring request.
+
+0:55–1:25  Show the first rows, post weights and workload bars.
+These are sample readings. The main gate gets a higher weight than covered parking. The browser gives the heavier posts to eligible guards with lower totals first. Six guards cover sixteen assignments. The spread shows the gap between the highest and lowest workloads.
+
+1:25–2:00  Point out Rahul at 02:00. Set completed hours to 3 and select Rahul. Reassign.
+It is now 1 AM. The first three hours stay locked, including Rahul’s earlier duty. His upcoming shifts have been reassigned. The amber cells show exactly what changed.
+
+2:00–2:25  Remove two more distinct guards at the same cutoff, one at a time.
+With only three available guards, two outdoor positions cannot rotate across consecutive hours. The planner flags the gap and disables approval. The old draft stays visible for review.
+
+2:25–2:45  Reset absences, reapply Rahul only and approve locally.
+After confirming only Rahul is away, the supervisor approves the revised plan. Totals stay in this browser. WinterShift gives supervisors a visible record of who covers each post and when relief is needed.
+
+Keep the final cut below three minutes. Hide email, tokens and account IDs. Verify the actual on-screen result before narrating.

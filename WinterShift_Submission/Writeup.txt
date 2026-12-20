@@ -1,0 +1,11 @@
+WinterShift — Weather-aware guard scheduling
+
+At 1 AM, a campus supervisor learns that a guard must leave. Who can take the next outdoor duty without working two hours in a row? WinterShift answers that question while keeping completed duties intact.
+
+The supervisor sets staffing and exposure weights for each post. Our browser dashboard uses sample data or an Open-Meteo forecast for Ropar. AWS SAM CLI runs a Python Lambda handler locally behind an emulated API Gateway. GET / serves the dashboard and POST /scores converts temperature and wind into hourly workload points.
+
+The browser assigns higher-weight posts to eligible guards with lower accumulated workloads first. If someone leaves, it revises future assignments, highlights changes and blocks approval if coverage fails. Supervisors can review workload differences, print the roster and save approved totals in the same browser.
+
+The prototype uses illustrative workload weights and a greedy algorithm. It does not establish safe exposure limits or guarantee an optimal assignment.
+
+Credits: Open-Meteo weather data (CC BY 4.0). ChatGPT assisted with design, code generation, testing, debugging and documentation.

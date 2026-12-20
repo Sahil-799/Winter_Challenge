@@ -1,0 +1,17 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  WinterShift:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: handler.run
+      CodeUri: function/
+      Timeout: 15
+      Events:
+        Home:
+          Type: Api
+          Properties: {Path: /, Method: get}
+        Scores:
+          Type: Api
+          Properties: {Path: /scores, Method: post}

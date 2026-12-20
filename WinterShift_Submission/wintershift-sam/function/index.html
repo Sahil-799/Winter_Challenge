@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>WinterShift • Duty planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f8;color:#173248;font:15px/1.45 system-ui}header{background:#102c42;color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between}strong{font-size:22px}small,label{font-size:13px;color:#4c6678}header span{color:#aff1df}main{max-width:1240px;margin:auto;padding:24px}h1{margin:0;font-size:32px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 12px}p{margin:5px 0 15px}article{background:white;border:1px solid #dbe5eb;border-radius:16px;padding:19px;margin-bottom:16px}aside{min-width:0}.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:18px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}label{display:block;font-weight:600;min-width:80px}input,textarea,select,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #bdced9;width:100%;background:white;color:#173248;margin:5px 0 12px}button{background:#007569;color:white;font-weight:650;cursor:pointer;border:none;margin-bottom:3px}button:hover{filter:brightness(.88)}button:disabled{opacity:.45;cursor:auto}.secondary{background:#e6eff5;color:#123c57}.stats article{padding:14px;margin-bottom:12px}.stats b{display:block;font-size:24px}table{border-collapse:collapse;font-size:14px;width:100%;white-space:nowrap}th,td{text-align:left;padding:10px;border-bottom:1px solid #e1eaf0}th{background:#eef4f7;font-size:12px}em{font-style:normal;color:#007569;font-weight:650}mark{background:#ffe1a6;border-radius:5px;padding:3px 6px}i{display:block;height:9px;border-radius:5px;background:#009787}.scroll{overflow:auto}#notice{background:#d9f4eb;padding:11px 14px;border-radius:9px;font-size:14px;margin-bottom:12px}#notice.warn{background:#ffe5ce}a{color:#00675f}#cancel{background:#a44123}footer{font-size:13px;color:#567} @media(max-width:800px){.layout{display:block}main{padding:12px}header{font-size:12px}.stats b{font-size:18px}article{padding:13px}}@media print{aside,button,header{display:none}.layout{display:block}.scroll{overflow:visible}table{font-size:11px}td,th{padding:5px}}
+</style>
+<header><strong>❄ WinterShift</strong><span>Ropar &nbsp; / &nbsp; Campus security</span></header>
+<main><h1>Night duty planner</h1><p>Share colder hours across the team and adjust coverage when someone leaves.</p>
+<div class=layout><aside><article><h2>Shift setup</h2>
+<label>Guard IDs · comma separated<textarea id=guards rows=2>Aman, Gaurav, Nishant, Pranav, Rahul, Sahil</textarea></label>
+<label>Posts · one per line<br>Location, guards needed, weight<textarea id=posts rows=3>Main Gate, 1, 1.2
+Parking, 1, 0.8</textarea></label>
+<div class=row><label>Start · IST<input id=start type=number min=0 max=23 value=22></label><label>Hours<input id=hours type=number min=1 max=24 value=8></label></div>
+<label>Weather<select id=mode><option value=sample>Sample winter night</option><option value=live>Today's forecast · Ropar</option></select></label>
+<button id=generate>Generate roster</button></article>
+<article><h2>Emergency change</h2><label>Completed hours<input id=done type=number min=0 value=3></label>
+<label>Leaving for rest of shift<select id=absent></select></label>
+<button id=cancel>Reassign remaining duties</button><button class=secondary id=undo>Reset absences</button>
+<p id=away></p><small>Completed slots stay locked. Apply absences one at a time.</small></article></aside>
+<section><div id=notice role=status></div><div class="row stats" id=stats></div>
+<article><h2 id=title>Duty roster</h2><div class=scroll id=grid></div><small>Amber highlights changes since the previous draft. All times in IST.</small></article>
+<article><h2>Workload by guard</h2><div id=bars></div><p><small>Spread = highest total − lowest total. Lower means closer workloads. Totals include earlier approved shifts.</small></p>
+<div class=row><button id=save>Approve & save locally</button><button class=secondary onclick="window.print()">Print / PDF</button></div>
+<button class=secondary id=reset>Clear saved workload</button></article></section></div>
+<footer>Prototype · One campus forecast from <a href="https://open-meteo.com/">Open-Meteo</a> in forecast mode. Hourly points = (1 + 0.5 × max(0, 15 − °C) + 0.1 × wind km/h) × post weight. Illustrative weights for scheduling only. Use demo IDs. Approved totals stay in this browser.</footer></main>
+<script src="app.js"></script></html>
